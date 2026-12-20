@@ -31,4 +31,4 @@ An iOS + macOS SwiftUI app: an iridescent soap-bubble cluster floating over an a
 ## Copyright
 Author: Denis
 
-Copyright © 2026 Denis and the Bubbles project. All rights reserved.
+Copyright © 2026 Denis Arsenault, mybrightzone.org. All rights reserved.
