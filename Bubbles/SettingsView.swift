@@ -29,6 +29,15 @@ struct SettingsView: View {
                 } footer: {
                     Text("Drag a bubble to move or fling it. Drag on empty sky to push bubbles away. Tap empty sky to blow a new bubble.")
                 }
+                Section {
+                    Toggle("Hawk hunts bubbles", isOn: $settings.hawkEnabled)
+                    SliderRow(title: "Hawk frequency", value: $settings.hawkFrequency, range: 0.25...3, format: "%.2f×")
+                        .disabled(!settings.hawkEnabled)
+                } header: {
+                    Text("Hawk")
+                } footer: {
+                    Text("Every so often a red-tailed hawk swoops in and pops a bubble or two.")
+                }
                 Section("Sky") {
                     SliderRow(title: "Cloud speed", value: $settings.cloudSpeed, range: 0...4, format: "%.2f")
                 }

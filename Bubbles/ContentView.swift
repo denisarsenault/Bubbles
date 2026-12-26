@@ -11,6 +11,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var settings = BubbleSettings()
     @State private var simulation = BubbleSimulation()
+    @State private var hawk = HawkController()
     @State private var showSettings = false
     @State private var startDate = Date()
     @State private var touchStartDate: Date?
@@ -20,20 +21,26 @@ struct ContentView: View {
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSince(startDate)
                 let data = simulation.advance(to: time, size: geometry.size, settings: settings)
+                let hawkPose = hawk.step(to: time, simulation: simulation, settings: settings)
 
-                Rectangle()
-                    .fill(.black)
-                    .colorEffect(ShaderLibrary.sunsetClouds(
-                        .float2(geometry.size),
-                        .float(time),
-                        .float(settings.cloudSpeed)))
-                    .layerEffect(ShaderLibrary.bubbles(
-                        .float2(geometry.size),
-                        .float(time),
-                        .floatArray(data),
-                        .float(settings.iridescence),
-                        .float(settings.refraction)),
-                                 maxSampleOffset: CGSize(width: 300, height: 300))
+                ZStack {
+                    Rectangle()
+                        .fill(.black)
+                        .colorEffect(ShaderLibrary.sunsetClouds(
+                            .float2(geometry.size),
+                            .float(time),
+                            .float(settings.cloudSpeed)))
+                        .layerEffect(ShaderLibrary.bubbles(
+                            .float2(geometry.size),
+                            .float(time),
+                            .floatArray(data),
+                            .float(settings.iridescence),
+                            .float(settings.refraction)),
+                                     maxSampleOffset: CGSize(width: 300, height: 300))
+
+                    HawkView(pose: hawkPose)
+                        .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
             .gesture(touchGesture)
@@ -59,6 +66,7 @@ struct ContentView: View {
         HStack {
             RoundIconButton(systemName: "arrow.counterclockwise", help: "Reset bubbles") {
                 simulation.reset(count: Int(settings.bubbleCount))
+                hawk.sendAway()
             }
             Spacer()
             RoundIconButton(systemName: "gearshape.fill", help: "Settings") {

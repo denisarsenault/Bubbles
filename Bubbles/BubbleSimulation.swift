@@ -264,6 +264,57 @@ final class BubbleSimulation {
                               phase: Float.random(in: 0...100)))
     }
 
+    // MARK: - Hawk
+
+    /// The base bubble radius in points (before each bubble's own size factor).
+    var bubbleRadius: Float { baseRadius }
+    var viewBounds: SIMD2<Float> { bounds }
+
+    func randomAliveBubble() -> SIMD2<Float>? {
+        bubbles.filter { $0.isAlive && $0.radius > 1 }.randomElement()?.position
+    }
+
+    /// The alive bubble closest to `point`, if one is within `maximumDistance`.
+    func nearestAliveBubble(to point: SIMD2<Float>, within maximumDistance: Float) -> SIMD2<Float>? {
+        var best: (position: SIMD2<Float>, distance: Float)?
+        for b in bubbles where b.isAlive {
+            let distance = simd_length(b.position - point)
+            if distance <= maximumDistance, distance < (best?.distance ?? .infinity) {
+                best = (b.position, distance)
+            }
+        }
+        return best?.position
+    }
+
+    /// Pops up to `limit` alive bubbles that touch a circle of `reach` around `point`.
+    @discardableResult
+    func popBubbles(near point: SIMD2<Float>, reach: Float, limit: Int) -> Int {
+        guard limit > 0 else { return 0 }
+        var popped = 0
+        for i in bubbles.indices where bubbles[i].isAlive && bubbles[i].radius > 1 {
+            if simd_length(bubbles[i].position - point) < bubbles[i].radius + reach {
+                bubbles[i].popProgress = 0
+                popped += 1
+                if popped >= limit { break }
+            }
+        }
+        return popped
+    }
+
+    /// Nudges bubbles near a fast-moving body along its path and outwards (air wake).
+    func applyWake(at point: SIMD2<Float>, velocity: SIMD2<Float>, reach: Float, dt: Float) {
+        let speed = simd_length(velocity)
+        guard reach > 0, speed > 1 else { return }
+        for i in bubbles.indices where bubbles[i].isAlive {
+            let delta = bubbles[i].position - point
+            let distance = simd_length(delta)
+            guard distance < reach, distance > 0.001 else { continue }
+            let falloff = 1 - distance / reach
+            let push = velocity * 0.5 + delta / distance * speed * 0.7
+            bubbles[i].velocity += push * falloff * falloff * dt * 2.5
+        }
+    }
+
     private func bubbleIndex(at point: SIMD2<Float>) -> Int? {
         var best: (index: Int, distance: Float)?
         for (i, b) in bubbles.enumerated() where b.isAlive {

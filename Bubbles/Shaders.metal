@@ -6,7 +6,7 @@
 //  Copyright © 2026 Denis Asrenault @ mybrightzone.org. All rights reserved.
 //
 //  Two SwiftUI stitchable shaders:
-//   - sunsetClouds: a procedural, slowly drifting sunset sky (colorEffect)
+//   - sunsetClouds: a procedural, slowly drifting green-tinted sky (colorEffect)
 //   - bubbles:      draws soap bubbles over whatever is below them (layerEffect),
 //                   with lensing, thin-film iridescence, rim and specular highlights.
 //
@@ -66,14 +66,14 @@ static float fbm(float2 p, int octaves) {
     float light = saturate((n - n2) * 6.0 + 0.45);
     float density = smoothstep(0.25, 0.40, n);
 
-    float3 sky = mix(float3(0.30, 0.27, 0.62), float3(1.00, 0.62, 0.42), saturate(glow * 1.6));
-    float3 shadow = mix(float3(0.13, 0.10, 0.30), float3(0.50, 0.28, 0.45), glow);
-    float3 lit = mix(float3(0.95, 0.66, 0.86), float3(1.00, 0.70, 0.62), saturate(glow * 1.5));
-    lit = mix(lit, float3(1.00, 0.86, 0.50), glow * glow);
+    float3 sky = mix(float3(0.08, 0.26, 0.20), float3(0.68, 0.95, 0.52), saturate(glow * 1.6));
+    float3 shadow = mix(float3(0.04, 0.15, 0.11), float3(0.22, 0.42, 0.26), glow);
+    float3 lit = mix(float3(0.60, 0.88, 0.70), float3(0.76, 0.96, 0.58), saturate(glow * 1.5));
+    lit = mix(lit, float3(0.88, 1.00, 0.62), glow * glow);
     float3 cloud = mix(shadow, lit, light * (0.55 + 0.45 * smoothstep(0.36, 0.48, n)));
 
     float3 col = mix(sky, cloud, density);
-    col += float3(1.0, 0.75, 0.45) * pow(glow, 3.0) * 0.35;
+    col += float3(0.65, 1.0, 0.55) * pow(glow, 3.0) * 0.35;
 
     // Vignette.
     float2 v = position / size - 0.5;
@@ -144,14 +144,16 @@ static float fbm(float2 p, int octaves) {
 
     // Rim.
     float rim = smoothstep(0.78, 1.0, rho);
-    col = mix(col, col * 0.7 + film * 0.45, rim * 0.65);
+    float3 rimShadow = float3(0.10, 0.45, 0.22);                       // green rim shadow
+    col = mix(col, col * 0.55 + rimShadow * 0.35 + film * 0.30, rim * 0.70);
 
     // Specular highlights: a soft window reflection top-left and a smaller one bottom-right.
     float2 h1 = (d - float2(-0.36, -0.42)) * float2(1.0, 1.7);
     float spec1 = exp(-dot(h1, h1) * 22.0);
     float2 h2 = (d - float2(0.42, 0.48)) * float2(1.6, 1.0);
     float spec2 = exp(-dot(h2, h2) * 55.0);
-    col += spec1 * 0.85 + spec2 * 0.30;
+    float3 highlightColor = float3(0.70, 1.00, 0.72);                  // green highlights
+    col += highlightColor * (spec1 * 0.85 + spec2 * 0.30);
 
     // Anti-aliased edge and pop fade.
     float aa = saturate((1.0 - rho) * r / 1.2) * alpha;
